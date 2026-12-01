@@ -1,5 +1,7 @@
 # ActionSeam
 
+[Reviewer evidence and scope](docs/reviewer-evidence.md) · [CI workflow](.github/workflows/ci.yml)
+
 **Adversarial conformance testing for agent runtimes, action boundaries, transports, and committed effects.**
 
 [![CI](https://github.com/duhenri9/ActionSeam/actions/workflows/ci.yml/badge.svg)](https://github.com/duhenri9/ActionSeam/actions/workflows/ci.yml)
