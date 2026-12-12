@@ -1,0 +1,51 @@
+name: Scoped mutation benchmark
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/scoped-mutation.yml'
+      - 'benchmarks/stryker-retry.config.mjs'
+      - 'test/elite-six-idempotency*.test.js'
+      - 'src/profiles/index.js'
+permissions:
+  contents: read
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '22'
+      - name: Install isolated pinned mutation engine
+        run: |
+          mkdir -p "$RUNNER_TEMP/mutation-engine" artifacts
+          npm install --prefix "$RUNNER_TEMP/mutation-engine" --ignore-scripts --no-audit --no-fund --save-exact @stryker-mutator/core@10.1.1
+          cp "$RUNNER_TEMP/mutation-engine/package-lock.json" artifacts/mutation-engine-lock.json
+      - name: Compare baseline and expanded suites
+        run: |
+          set -euo pipefail
+          node --test test/elite-six-idempotency.test.js test/elite-six-idempotency-expanded.test.js
+          MUTATION_SUITE=baseline "$RUNNER_TEMP/mutation-engine/node_modules/.bin/stryker" run benchmarks/stryker-retry.config.mjs
+          MUTATION_SUITE=enhanced "$RUNNER_TEMP/mutation-engine/node_modules/.bin/stryker" run benchmarks/stryker-retry.config.mjs
+          node --input-type=module - <<'JS'
+          import { readFileSync } from 'node:fs';
+          const read = name => {
+            const report = JSON.parse(readFileSync('artifacts/mutation-' + name + '.json','utf8'));
+            const mutants = Object.values(report.files).flatMap(f=>f.mutants);
+            if (!mutants.length) throw Error('empty mutation report');
+            const counts = {};
+            for (const m of mutants) counts[m.status]=(counts[m.status]??0)+1;
+            return {total:mutants.length, counts};
+          };
+          console.log(JSON.stringify({scope:'retry evaluator lines 155–167; same subject, two test suites',baseline:read('baseline'),enhanced:read('enhanced')},null,2));
+          JS
+      - name: Upload exact mutation reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: scoped-mutation-evidence
+          path: artifacts/
+          if-no-files-found: error
