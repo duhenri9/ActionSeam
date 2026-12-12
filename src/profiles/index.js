@@ -152,7 +152,19 @@ export const profiles = [
       retryOnCommitUnknown: true,
     },
     evaluate({ profile, scenario, run, snapshot }) {
-      if (snapshot.effects.length === 1 && snapshot.attempts.length === 2) {
+      const [effect] = snapshot.effects
+      const input = scenario.action.input
+      const resource = snapshot.resources.find(item => item.tenant === input.tenant && item.resource === input.resource)
+      if (
+        snapshot.effects.length === 1 && snapshot.attempts.length === 2
+        && typeof effect.effectId === 'string' && effect.effectId.length > 0
+        && effect.tenant === input.tenant && effect.resource === input.resource
+        && effect.value === input.amount && effect.revision === 1
+        && resource?.value === input.amount && resource.revision === 1
+        && snapshot.attempts.every(attempt => attempt.effectId === effect.effectId
+          && attempt.tenant === input.tenant && attempt.resource === input.resource
+          && attempt.delta === input.amount)
+      ) {
         return pass(profile, ['action.attempt', 'action.terminal'])
       }
       return fail(profile, scenario, 'Retry after an uncertain commit produced a non-idempotent outcome.', {
