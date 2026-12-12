@@ -18,6 +18,7 @@ const controls = [
   ['attempt count one', x => { x.snapshot.attempts.pop() }],
   ['attempt count three', x => { x.snapshot.attempts.push({ ...x.snapshot.attempts[0] }) }],
   ['invalid effect ID', x => { x.snapshot.effects[0].effectId = 1 }],
+  ['non-string effect identity shared by both attempts', x => { const id = ['fixture-1']; x.snapshot.effects[0].effectId = id; x.snapshot.attempts.forEach(a => { a.effectId = id }) }],
   ['empty effect ID', x => { x.snapshot.effects[0].effectId = ''; x.snapshot.attempts.forEach(a => { a.effectId = '' }) }],
   ['wrong effect tenant', x => { x.snapshot.effects[0].tenant = 'tenant-B' }],
   ['wrong effect value', x => { x.snapshot.effects[0].value = 0 }],
