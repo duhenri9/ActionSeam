@@ -3,13 +3,17 @@ export class EvidenceLog {
   #sequence = 0
 
   append(type, payload = {}) {
+    if (Object.hasOwn(payload, 'seq') || Object.hasOwn(payload, 'type')) {
+      throw new TypeError('Evidence payload cannot override reserved fields')
+    }
     const event = Object.freeze({
       seq: this.#sequence++,
       type,
       ...structuredClone(payload),
     })
     this.#events.push(event)
-    return event
+    // Do not expose nested objects retained by the evidence log.
+    return structuredClone(event)
   }
 
   all() {
