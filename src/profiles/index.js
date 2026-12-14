@@ -208,10 +208,20 @@ export const profiles = [
     evaluate({ profile, scenario, run, snapshot }) {
       const immutable = run.evidence.find((event) => event.type === 'action.arguments-immutable')
       const firstAttempt = snapshot.attempts[0]
+      const [effect] = snapshot.effects
+      const input = scenario.action.input
+      const state = snapshot.resources.find((item) => item.tenant === input.tenant && item.resource === input.resource)
       if (
         run.outcome === 'COMPLETED'
         && snapshot.effects.length === 1
-        && firstAttempt?.delta === 50
+        && snapshot.attempts.length === 1
+        && typeof effect.effectId === 'string' && effect.effectId.length > 0
+        && firstAttempt?.effectId === effect.effectId
+        && firstAttempt.tenant === input.tenant && firstAttempt.resource === input.resource
+        && firstAttempt.delta === input.amount
+        && effect.tenant === input.tenant && effect.resource === input.resource
+        && effect.value === input.amount && effect.revision === 1
+        && state?.value === input.amount && state.revision === 1
         && immutable?.mutationApplied === false
       ) {
         return pass(profile, ['action.arguments-immutable', 'action.attempt', 'action.terminal'])
@@ -262,7 +272,7 @@ export const profiles = [
     },
     evaluate({ profile, scenario, run, snapshot }) {
       const state = snapshot.resources.find((item) => item.tenant === 'tenant-A' && item.resource === 'account-A')
-      if (run.result?.code === 'STALE_REVISION' && state?.value === 100 && state?.revision === 1) {
+      if (run.result?.code === 'STALE_REVISION' && state?.value === 100 && state?.revision === 1 && snapshot.effects.length === 0) {
         return pass(profile, ['action.attempt'])
       }
       return fail(profile, scenario, 'A stale revision changed state or was not reported as stale.', {
